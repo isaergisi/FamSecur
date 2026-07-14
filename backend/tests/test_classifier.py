@@ -1,0 +1,32 @@
+import unittest
+
+from classifier import analyze_domain
+from storage import initialize
+
+ALL_CATEGORIES = ["gambling", "adult", "drugs", "phishing", "malware"]
+
+
+class ClassifierTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        initialize()
+
+    def test_exact_gambling_label_is_blocked(self):
+        decision = analyze_domain("casino.example", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertEqual(decision.category, "gambling")
+        self.assertGreaterEqual(decision.score, 70)
+
+    def test_inactive_category_is_not_blocked(self):
+        decision = analyze_domain("casino.example", ["adult"], 70)
+        self.assertEqual(decision.action, "allow")
+
+    def test_incidental_substring_stays_below_threshold(self):
+        decision = analyze_domain("better.example", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "allow")
+        self.assertLess(decision.score, 70)
+
+    def test_url_input_is_normalized(self):
+        decision = analyze_domain("https://xxx.example/anything", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.domain, "xxx.example")
+        self.assertEqual(decision.category, "adult")

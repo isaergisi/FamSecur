@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>FamSecur | Aile internet güvenliği</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <section id="login-view" class="auth-card">
+        <p class="eyebrow">FAMSECUR · YEREL YÖNETİM</p>
+        <h1>İnterneti koru,<br>özel hayatı değil.</h1>
+        <p class="lede">Yalnızca zararlı kategori istekleri için karar veren yerel ağ kalkanı.</p>
+        <form id="login-form">
+          <label for="token">Yönetici erişim anahtarı</label>
+          <input id="token" type="password" autocomplete="current-password" required>
+          <button type="submit">Güvenli oturum aç</button>
+          <p id="login-error" class="error" role="alert"></p>
+        </form>
+        <p class="fine-print">İlk anahtar, sunucudaki <code>data/initial-admin-token.txt</code> dosyasındadır.</p>
+      </section>
+
+      <section id="dashboard" hidden>
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">FAMSECUR · EV AĞI</p>
+            <h1>Koruma merkezi</h1>
+          </div>
+          <div class="privacy-stamp"><span></span> Yalnızca engellenen istekler kaydedilir</div>
+        </header>
+
+        <section class="hero">
+          <div>
+            <p class="section-label">AĞ KALKANI AKTİF</p>
+            <h2>Güven, görünmez gözetim değil.</h2>
+            <p>Mesajlar, izleme geçmişi ve ekran içeriği bu sistemin kapsamı dışındadır.</p>
+          </div>
+          <div class="stat-grid" aria-label="Koruma özeti">
+            <div class="stat"><strong id="total-blocks">0</strong><span>toplam engelleme</span></div>
+            <div class="stat"><strong id="category-count">0</strong><span>aktif kategori</span></div>
+            <div class="stat"><strong id="mode-stat">—</strong><span>uygulama modu</span></div>
+          </div>
+        </section>
+
+        <div class="layout">
+          <section class="panel policy-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-label">KORUMA POLİTİKASI</p>
+                <h2>Hangi riskler engellensin?</h2>
+              </div>
+              <button id="save-policy" class="secondary">Değişiklikleri kaydet</button>
+            </div>
+            <div id="categories" class="category-list"></div>
+            <div class="controls">
+              <label>
+                Engelleme biçimi
+                <select id="enforcement-mode">
+                  <option value="silent">Sessiz: DNS yanıtı verilmez</option>
+                  <option value="notice">Uyarı: yerel uyarı adresi (router yapılandırması gerekir)</option>
+                </select>
+              </label>
+              <label>
+                Risk eşiği <output id="threshold-output">70</output>/100
+                <input id="risk-threshold" type="range" min="1" max="100" value="70">
+              </label>
+              <label>
+                Uyarı sayfası IP'si
+                <input id="portal-ip" inputmode="decimal" placeholder="192.168.1.2">
+              </label>
+            </div>
+            <p id="policy-message" class="message" role="status"></p>
+          </section>
+
+          <section class="panel analyzer-panel">
+            <p class="section-label">KARAR DENETİMİ</p>
+            <h2>Alan adı analizi</h2>
+            <p class="muted">Yeni kural veya model eklemeden önce açıklanabilir sinyalleri denetleyin.</p>
+            <form id="analyze-form" class="inline-form">
+              <input id="domain-input" placeholder="ör. example.com" aria-label="Analiz edilecek alan adı" required>
+              <button type="submit">Analiz et</button>
+            </form>
+            <div id="analysis-result" class="analysis-empty">Henüz bir alan adı analiz edilmedi.</div>
+          </section>
+
+          <section class="panel whitelist-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-label">İZİN LİSTESİ</p>
+                <h2>Her zaman izin verilen siteler</h2>
+              </div>
+            </div>
+            <form id="whitelist-form" class="inline-form">
+              <input id="whitelist-domain" placeholder="ornek.com" aria-label="İzin verilecek alan adı" required>
+              <input id="whitelist-note" placeholder="Kısa not (isteğe bağlı)" aria-label="İzin listesi notu">
+              <button type="submit">Ekle</button>
+            </form>
+            <ul id="whitelist" class="plain-list"></ul>
+          </section>
+
+          <section class="panel events-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-label">YALNIZCA KORUMA OLAYLARI</p>
+                <h2>Son engellemeler</h2>
+              </div>
+              <button id="refresh-events" class="secondary">Yenile</button>
+            </div>
+            <p class="muted">İzin verilen siteler ve ziyaret geçmişi burada saklanmaz.</p>
+            <div class="events-wrap">
+              <table>
+                <thead><tr><th>Alan adı</th><th>Kategori</th><th>Risk</th><th>Zaman</th></tr></thead>
+                <tbody id="events"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

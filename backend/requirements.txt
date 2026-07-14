@@ -1,0 +1,1 @@
+# MVP yalnızca Python 3.11+ standart kütüphanesini kullanır.

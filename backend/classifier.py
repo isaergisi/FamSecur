@@ -44,6 +44,33 @@ def _domain_from_input(value: str) -> str:
     return normalize_domain(value)
 
 
+def _signal_score(label: str, word: str) -> tuple[int, str]:
+    """Return a score and explanation for one label/signal match.
+
+    A plain substring may be incidental (for example ``bet`` in ``better``).
+    A keyword combined with a number is a stronger, commonly used domain-name
+    variant (for example ``bet2x`` or ``casino777``) and should be treated like
+    an exact keyword.
+    """
+    if label.count(word) >= 2:
+        return 80, f"tekrarlanan risk sinyali ({word} × {label.count(word)})"
+
+    if label == word:
+        return 75, word
+
+    if label.startswith(word):
+        suffix = label[len(word) :]
+        if suffix.isalnum() and any(char.isdigit() for char in suffix):
+            return 75, f"{word} + sayısal varyasyon ({label})"
+
+    if label.endswith(word):
+        prefix = label[: -len(word)]
+        if prefix.isalnum() and any(char.isdigit() for char in prefix):
+            return 75, f"{word} + sayısal varyasyon ({label})"
+
+    return 35, word
+
+
 def analyze_domain(value: str, enabled_categories: list[str], threshold: int) -> Decision:
     domain = _domain_from_input(value)
     if not domain:
@@ -57,10 +84,10 @@ def analyze_domain(value: str, enabled_categories: list[str], threshold: int) ->
     for category, words in SIGNALS.items():
         for word in words:
             if word in domain:
-                # Tam alan adı bileşeni güçlü bir sinyaldir; rastlantısal alt
-                # dizeler (ör. "better" içindeki "bet") tek başına eşiği aşmaz.
-                scores[category] += 75 if word in labels else 35
-                matches[category].append(word)
+                matching_label = next((label for label in labels if word in label), "")
+                score, reason = _signal_score(matching_label, word)
+                scores[category] += score
+                matches[category].append(reason)
     tld = domain.rsplit(".", 1)[-1] if "." in domain else ""
     if tld in RISKY_TLDS:
         for category in scores:

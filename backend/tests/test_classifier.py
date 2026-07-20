@@ -26,6 +26,20 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(decision.action, "allow")
         self.assertLess(decision.score, 70)
 
+    def test_keyword_with_numeric_variant_is_blocked(self):
+        decision = analyze_domain("bet2x.com", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertEqual(decision.category, "gambling")
+        self.assertGreaterEqual(decision.score, 70)
+        self.assertIn("sayısal varyasyon", decision.reasons[0])
+
+    def test_repeated_gambling_keyword_is_blocked(self):
+        decision = analyze_domain("betebet.com", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertEqual(decision.category, "gambling")
+        self.assertGreaterEqual(decision.score, 70)
+        self.assertIn("tekrarlanan risk sinyali", decision.reasons[0])
+
     def test_url_input_is_normalized(self):
         decision = analyze_domain("https://xxx.example/anything", ALL_CATEGORIES, 70)
         self.assertEqual(decision.domain, "xxx.example")

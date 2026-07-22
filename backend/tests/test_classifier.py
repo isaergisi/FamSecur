@@ -40,6 +40,23 @@ class ClassifierTests(unittest.TestCase):
         self.assertGreaterEqual(decision.score, 70)
         self.assertIn("tekrarlanan risk sinyali", decision.reasons[0])
 
+    def test_kasino_keyword_is_blocked(self):
+        decision = analyze_domain("kasino.example", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertEqual(decision.category, "gambling")
+        self.assertGreaterEqual(decision.score, 70)
+
+    def test_win_and_bet_combination_is_blocked(self):
+        decision = analyze_domain("winbet.example", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertEqual(decision.category, "gambling")
+        self.assertGreaterEqual(decision.score, 70)
+
+    def test_incidental_win_substring_stays_below_threshold(self):
+        decision = analyze_domain("winner.example", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "allow")
+        self.assertLess(decision.score, 70)
+
     def test_url_input_is_normalized(self):
         decision = analyze_domain("https://xxx.example/anything", ALL_CATEGORIES, 70)
         self.assertEqual(decision.domain, "xxx.example")

@@ -15,7 +15,7 @@ CATEGORY_LABELS = {
 
 # Açıklanabilir ilk katman: yanlış pozitif riskini denetlemek kolaydır.
 SIGNALS: dict[str, tuple[str, ...]] = {
-    "gambling": ("bahis", "casino", "bet", "betting", "poker", "slot", "jackpot", "kumar"),
+    "gambling": ("bahis", "casino", "kasino", "bet", "betting", "win", "poker", "slot", "jackpot", "kumar"),
     "adult": ("porn", "porno", "xxx", "adult", "sexcam", "escort"),
     "drugs": ("cocaine", "cannabis-shop", "weed-shop", "buy-mdma", "buy-lsd"),
     "phishing": ("verify-wallet", "wallet-verify", "account-verify", "login-secure", "gift-card"),

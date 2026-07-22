@@ -21,24 +21,24 @@ class ClassifierTests(unittest.TestCase):
         decision = analyze_domain("casino.example", ["adult"], 70)
         self.assertEqual(decision.action, "allow")
 
-    def test_incidental_substring_stays_below_threshold(self):
+    def test_gambling_substring_is_blocked_in_high_recall_mode(self):
         decision = analyze_domain("better.example", ALL_CATEGORIES, 70)
-        self.assertEqual(decision.action, "allow")
-        self.assertLess(decision.score, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertGreaterEqual(decision.score, 70)
 
     def test_keyword_with_numeric_variant_is_blocked(self):
         decision = analyze_domain("bet2x.com", ALL_CATEGORIES, 70)
         self.assertEqual(decision.action, "block")
         self.assertEqual(decision.category, "gambling")
         self.assertGreaterEqual(decision.score, 70)
-        self.assertIn("sayısal varyasyon", decision.reasons[0])
+        self.assertIn("kumar anahtar kelimesi", decision.reasons[0])
 
     def test_repeated_gambling_keyword_is_blocked(self):
         decision = analyze_domain("betebet.com", ALL_CATEGORIES, 70)
         self.assertEqual(decision.action, "block")
         self.assertEqual(decision.category, "gambling")
         self.assertGreaterEqual(decision.score, 70)
-        self.assertIn("tekrarlanan risk sinyali", decision.reasons[0])
+        self.assertIn("kumar anahtar kelimesi", decision.reasons[0])
 
     def test_kasino_keyword_is_blocked(self):
         decision = analyze_domain("kasino.example", ALL_CATEGORIES, 70)
@@ -52,10 +52,16 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(decision.category, "gambling")
         self.assertGreaterEqual(decision.score, 70)
 
-    def test_incidental_win_substring_stays_below_threshold(self):
+    def test_win_substring_is_blocked_in_high_recall_mode(self):
         decision = analyze_domain("winner.example", ALL_CATEGORIES, 70)
-        self.assertEqual(decision.action, "allow")
-        self.assertLess(decision.score, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertGreaterEqual(decision.score, 70)
+
+    def test_known_betting_brand_fragment_is_blocked(self):
+        decision = analyze_domain("matbet.com", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertEqual(decision.category, "gambling")
+        self.assertGreaterEqual(decision.score, 70)
 
     def test_url_input_is_normalized(self):
         decision = analyze_domain("https://xxx.example/anything", ALL_CATEGORIES, 70)

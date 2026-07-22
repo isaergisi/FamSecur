@@ -13,9 +13,39 @@ CATEGORY_LABELS = {
     "malware": "Kötü amaçlı yazılım",
 }
 
-# Açıklanabilir ilk katman: yanlış pozitif riskini denetlemek kolaydır.
+# Kumar kategorisi, ebeveynin talebiyle yüksek yakalama modunda çalışır. Bu
+# havuz genel terimleri, oyun türlerini, bahis terimlerini ve kamuya açık
+# listelerde gözlenen yaygın marka parçalarını içerir.
+GAMBLING_SIGNALS = (
+    # Türkçe bahis ve şans oyunu terimleri
+    "bahis", "bahse", "bahsin", "bahisci", "iddaa", "iddaa", "kupon", "oran",
+    "canlibahis", "canlioran", "tahmin", "tuttur", "toto", "piyango", "tombala",
+    "kazikazan", "sans", "talih", "rulet", "kumar", "kasino",
+    # İngilizce genel bahis terimleri
+    "bet", "betting", "bettor", "bookmaker", "bookie", "sportsbook", "sportbook",
+    "wager", "wagering", "odds", "parlay", "propbet", "tipster", "gamble",
+    "gambling", "igaming", "casino", "casin", "livecasino",
+    # Casino oyunları ve sağlayıcı terimleri
+    "slot", "slots", "freespin", "spin", "megaways", "poker", "holdem",
+    "blackjack", "baccarat", "roulette", "craps", "bingo", "keno", "lottery",
+    "jackpot", "sweepstake", "raffle", "pragmatic", "evolution", "netent",
+    "microgaming", "playtech", "betsoft", "pushgaming", "nolimit",
+    # Yüksek yakalama için istenen kazanım / promosyon kelimeleri
+    "win", "winner", "winning", "lucky", "fortune", "prize", "bonus", "cash",
+    # Kamuya açık listelerde görülen yaygın bahis marka/ad parçaları
+    "matbet", "rexbet", "mobilbahis", "ngsbahis", "oddsring", "hiperbet",
+    "casinodunya", "betsat", "betebet", "betboo", "betbaba", "baymavi",
+    "bahsegel", "bahisnow", "artemisbet", "melbet", "wsbetting", "vogbet",
+    "bahigo", "betpas", "bahsine", "bahsegir", "betist", "bahisarena",
+    "vikabet", "wonnodds", "wettenbet", "truvabet", "tipbet", "tempobet",
+    "sekabet", "adiosbet", "xbet", "vdcasino", "parasino", "bet365",
+    "betano", "betfair", "betway", "betwinner",
+)
+
+# Açıklanabilir ilk katman: diğer kategorilerde yanlış pozitif riski daha
+# düşük puanlamayla denetlenir.
 SIGNALS: dict[str, tuple[str, ...]] = {
-    "gambling": ("bahis", "casino", "kasino", "bet", "betting", "win", "poker", "slot", "jackpot", "kumar"),
+    "gambling": GAMBLING_SIGNALS,
     "adult": ("porn", "porno", "xxx", "adult", "sexcam", "escort"),
     "drugs": ("cocaine", "cannabis-shop", "weed-shop", "buy-mdma", "buy-lsd"),
     "phishing": ("verify-wallet", "wallet-verify", "account-verify", "login-secure", "gift-card"),
@@ -85,7 +115,13 @@ def analyze_domain(value: str, enabled_categories: list[str], threshold: int) ->
         for word in words:
             if word in domain:
                 matching_label = next((label for label in labels if word in label), "")
-                score, reason = _signal_score(matching_label, word)
+                if category == "gambling":
+                    # Yüksek yakalama politikası: kumar sözlüğündeki her
+                    # eşleşme doğrudan engel eşiğini aşar. Bu, "better" gibi
+                    # yanlış pozitiflere de bilerek izin verir.
+                    score, reason = 75, f"kumar anahtar kelimesi ({word})"
+                else:
+                    score, reason = _signal_score(matching_label, word)
                 scores[category] += score
                 matches[category].append(reason)
     tld = domain.rsplit(".", 1)[-1] if "." in domain else ""

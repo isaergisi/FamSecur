@@ -17,6 +17,18 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(decision.category, "gambling")
         self.assertGreaterEqual(decision.score, 70)
 
+    def test_official_gambling_feed_domain_is_blocked(self):
+        decision = analyze_domain("0x.bet", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertEqual(decision.category, "gambling")
+        self.assertEqual(decision.score, 100)
+        self.assertIn("official gambling domain feed", decision.reasons[0])
+
+    def test_official_gambling_feed_matches_subdomains(self):
+        decision = analyze_domain("login.0x.bet", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertEqual(decision.score, 100)
+
     def test_inactive_category_is_not_blocked(self):
         decision = analyze_domain("casino.example", ["adult"], 70)
         self.assertEqual(decision.action, "allow")

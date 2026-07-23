@@ -46,6 +46,10 @@ liste ile düzeltilebilir.
 - Kelime+sayı varyasyonları (`bet2x.com`, `casino777.example`), tekrarlanan
   kelimeler (`betebet.com`) ve yaygın bahis marka/ad parçaları (`matbet.com`)
   aynı şekilde engellenir.
+- `backend/feeds/poland_official_gambling_domains_20260723.txt` dosyasında
+  ayrıca 36.282 benzersiz alan adından oluşan sürümlenmiş bir resmî kaynak
+  havuzu bulunur. Bu havuz yalnızca tam alan adı ve alt alan adı eşleşmesiyle
+  karar verir.
 - Bu agresif tercih, `better.example` veya `winner.example` gibi masum
   alan adlarını da engelleyebilir. Bu davranış, ebeveynin isteğiyle yanlış
   negatifleri azaltmak için bilinçli olarak kabul edilmiştir.

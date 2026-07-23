@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from functools import lru_cache
+from pathlib import Path
 from urllib.parse import urlparse
 
 from storage import is_whitelisted, normalize_domain
@@ -52,6 +54,26 @@ SIGNALS: dict[str, tuple[str, ...]] = {
     "malware": ("crack-download", "keygen", "free-ransomware", "malware-download"),
 }
 RISKY_TLDS = {"zip", "mov", "top", "xyz", "click", "gq", "work"}
+OFFICIAL_GAMBLING_FEED = Path(__file__).with_name("feeds") / "poland_official_gambling_domains_20260723.txt"
+
+
+@lru_cache(maxsize=1)
+def _official_gambling_domains() -> frozenset[str]:
+    """Load the versioned official gambling feed once per DNS process."""
+    try:
+        return frozenset(
+            line.strip().lower()
+            for line in OFFICIAL_GAMBLING_FEED.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.startswith("#")
+        )
+    except OSError:
+        # The heuristic layer remains available if a deployment omits the feed.
+        return frozenset()
+
+
+def _matches_official_gambling_feed(domain: str) -> bool:
+    """Match an exact domain or a subdomain without overmatching lookalikes."""
+    return any(domain == entry or domain.endswith("." + entry) for entry in _official_gambling_domains())
 
 
 @dataclass(frozen=True)
@@ -107,6 +129,15 @@ def analyze_domain(value: str, enabled_categories: list[str], threshold: int) ->
         return Decision("", "allow", None, None, 0, ["Alan adı çözümlenemedi"])
     if is_whitelisted(domain):
         return Decision(domain, "allow", None, None, 0, ["Beyaz listede izinli"])
+    if "gambling" in enabled_categories and _matches_official_gambling_feed(domain):
+        return Decision(
+            domain,
+            "block",
+            "gambling",
+            CATEGORY_LABELS["gambling"],
+            100,
+            ["official gambling domain feed match"],
+        )
 
     labels = domain.replace("-", ".").replace("_", ".").split(".")
     scores: dict[str, int] = {category: 0 for category in SIGNALS}

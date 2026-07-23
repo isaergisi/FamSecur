@@ -25,6 +25,17 @@ cd backend
 python dns_proxy.py --listen 0.0.0.0 --port 5353
 ```
 
+USOM/Siber Guvenlik Baskanligi zararlı bağlantı güncellemesini almak için,
+anahtar veya hesap gerektirmeden aşağıdaki komutu çalıştırın:
+
+```powershell
+cd ..
+python scripts/update_usom_feed.py
+```
+
+Bu komut ilk kez çalıştırıldığında uzun sürebilir; sonrasında Windows Görev
+Zamanlayıcı ile günde birkaç kez çalışacak şekilde kurulabilir.
+
 Geliştirme sırasında 5353 kullanılır. Router cihazında 53 numaralı port için
 gerekli izin ve yönlendirmeleri `docs/openwrt-kurulum.md` açıklar.
 
@@ -50,6 +61,10 @@ liste ile düzeltilebilir.
   ayrıca 36.282 benzersiz alan adından oluşan sürümlenmiş bir resmî kaynak
   havuzu bulunur. Bu havuz yalnızca tam alan adı ve alt alan adı eşleşmesiyle
   karar verir.
+- `scripts/update_usom_feed.py`, Siber Guvenlik Baskanligi'nin herkese açık
+  API'sinden oltalama ve zararlı yazılım alan adlarını yerel önbelleğe indirir.
+  USOM kritiklik seviyesinde 1 en yüksek, 10 en düşük risktir; varsayılan olarak
+  yalnızca 1-4 aralığı DNS üzerinden engellenir.
 - Bu agresif tercih, `better.example` veya `winner.example` gibi masum
   alan adlarını da engelleyebilir. Bu davranış, ebeveynin isteğiyle yanlış
   negatifleri azaltmak için bilinçli olarak kabul edilmiştir.

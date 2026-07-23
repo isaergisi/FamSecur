@@ -17,11 +17,27 @@ from urllib.parse import parse_qs, unquote, urlparse
 from classifier import CATEGORY_LABELS, analyze_domain
 from config import load_config, update_policy, verify_token
 from storage import add_whitelist, event_stats, events, initialize, prune_events, remove_whitelist, whitelist
+from threat_feed import refresh_usom_feed, usom_feed_is_stale
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT / "frontend"
 SESSION_SECONDS = 8 * 60 * 60
 MAX_BODY_BYTES = 16_384
+
+
+def refresh_usom_in_background() -> None:
+    """Keep the local threat cache fresh without delaying the control panel."""
+    if not usom_feed_is_stale():
+        return
+    try:
+        result = refresh_usom_feed()
+        categories = result["categories"]
+        print(
+            "USOM threat feed updated "
+            f"(phishing: {len(categories['phishing'])}, malware: {len(categories['malware'])})."
+        )
+    except (OSError, ValueError, TimeoutError):
+        print("USOM threat feed could not be refreshed; the last local cache remains active.")
 
 
 def session_signature(timestamp: str) -> str:
@@ -201,6 +217,7 @@ def main() -> None:
     initialize()
     prune_events()
     load_config()
+    Thread(target=refresh_usom_in_background, daemon=True).start()
     host = os.environ.get("FAMSECUR_HOST", "127.0.0.1")
     port = int(os.environ.get("FAMSECUR_PORT", "8080"))
     block_host = os.environ.get("FAMSECUR_BLOCK_HOST", "0.0.0.0")

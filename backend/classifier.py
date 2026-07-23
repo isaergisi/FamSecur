@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from storage import is_whitelisted, normalize_domain
+from threat_feed import matches_usom_feed
 
 CATEGORY_LABELS = {
     "gambling": "Kumar / bahis",
@@ -138,6 +139,16 @@ def analyze_domain(value: str, enabled_categories: list[str], threshold: int) ->
             100,
             ["official gambling domain feed match"],
         )
+    for category in ("phishing", "malware"):
+        if category in enabled_categories and matches_usom_feed(domain, category):
+            return Decision(
+                domain,
+                "block",
+                category,
+                CATEGORY_LABELS[category],
+                100,
+                ["USOM official threat intelligence feed match"],
+            )
 
     labels = domain.replace("-", ".").replace("_", ".").split(".")
     scores: dict[str, int] = {category: 0 for category in SIGNALS}

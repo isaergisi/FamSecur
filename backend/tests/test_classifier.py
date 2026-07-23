@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from classifier import analyze_domain
 from storage import initialize
@@ -28,6 +29,19 @@ class ClassifierTests(unittest.TestCase):
         decision = analyze_domain("login.0x.bet", ALL_CATEGORIES, 70)
         self.assertEqual(decision.action, "block")
         self.assertEqual(decision.score, 100)
+
+    @patch("classifier.matches_usom_feed")
+    def test_usom_phishing_match_is_blocked(self, matches_usom_feed):
+        matches_usom_feed.side_effect = lambda _domain, category: category == "phishing"
+        decision = analyze_domain("fake-bank.example", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertEqual(decision.category, "phishing")
+        self.assertEqual(decision.score, 100)
+
+    @patch("classifier.matches_usom_feed", return_value=True)
+    def test_usom_feed_respects_disabled_category(self, _matches_usom_feed):
+        decision = analyze_domain("fake-bank.example", ["gambling"], 70)
+        self.assertEqual(decision.action, "allow")
 
     def test_inactive_category_is_not_blocked(self):
         decision = analyze_domain("casino.example", ["adult"], 70)

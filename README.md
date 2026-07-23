@@ -45,6 +45,16 @@ gerekli izin ve yönlendirmeleri `docs/openwrt-kurulum.md` açıklar.
 - `frontend/`: Ebeveyn kontrol paneli (bağımlılıksız istemci)
 - `docs/`: mimari, router kurulumu, gizlilik, ölçekleme ve sinyal araştırma notları
 
+## Son güncelleme
+
+FamSecur artık iki ayrı resmî tehdit istihbaratı katmanı kullanır:
+
+- **Kumar / bahis:** Sürümlenmiş resmî alan adı havuzu ve açıklanabilir alan adı sinyalleri.
+- **Oltalama ve zararlı yazılım:** T.C. Siber Güvenlik Başkanlığı'nın herkese açık USOM API'sinden alınan güncel veri.
+
+Kaynaklar, eşleştirme kuralları, önbellek davranışı ve test sonuçları için
+[değişiklik günlüğüne](CHANGELOG.md) bakın.
+
 ## Karar motoru: neden bu kurallar var?
 
 FamSecur, alan adı kararını açıklanabilir sinyallerle verir. Böylece ebeveyn

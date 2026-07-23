@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import UTC, datetime, timedelta
-from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
 from urllib.request import urlopen
@@ -19,6 +19,9 @@ USOM_CATEGORY_BY_DESCRIPTION = {
     "MU": "malware",
     "MC": "malware",
 }
+_cached_mtime_ns = -1
+_cached_categories: dict[str, frozenset[str]] = {"phishing": frozenset(), "malware": frozenset()}
+_last_cache_check = 0.0
 
 
 def _hostname_from_address(value: str) -> str:
@@ -52,11 +55,24 @@ def usom_feed_is_stale(max_age_hours: int = 6) -> bool:
         return True
 
 
-@lru_cache(maxsize=1)
 def usom_domains_for_category(category: str) -> frozenset[str]:
-    categories = _load_cache().get("categories", {})
-    values = categories.get(category, []) if isinstance(categories, dict) else []
-    return frozenset(value for value in values if isinstance(value, str))
+    """Read a changed local cache at most once per minute per process."""
+    global _cached_mtime_ns, _cached_categories, _last_cache_check
+    now = time.monotonic()
+    if now - _last_cache_check >= 60:
+        _last_cache_check = now
+        try:
+            mtime_ns = USOM_CACHE_PATH.stat().st_mtime_ns
+        except OSError:
+            mtime_ns = -1
+        if mtime_ns != _cached_mtime_ns:
+            categories = _load_cache().get("categories", {})
+            _cached_categories = {
+                name: frozenset(values if isinstance(values, list) else [])
+                for name, values in (categories.items() if isinstance(categories, dict) else [])
+            }
+            _cached_mtime_ns = mtime_ns
+    return _cached_categories.get(category, frozenset())
 
 
 def matches_domain(domain: str, domains: frozenset[str]) -> bool:
@@ -130,5 +146,7 @@ def refresh_usom_feed(max_criticality: int = 4, timeout: int = 30) -> dict[str, 
     temporary = USOM_CACHE_PATH.with_suffix(".tmp")
     temporary.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     temporary.replace(USOM_CACHE_PATH)
-    usom_domains_for_category.cache_clear()
+    global _cached_mtime_ns, _last_cache_check
+    _cached_mtime_ns = -1
+    _last_cache_check = 0.0
     return result

@@ -192,6 +192,8 @@ def analyze_domain(value: str, enabled_categories: list[str], threshold: int) ->
                     score, reason = 75, f"kumar anahtar kelimesi ({word})"
                 elif category == "adult" and word in ADULT_HIGH_CONFIDENCE_SIGNALS:
                     score, reason = 75, f"yüksek güvenli yetişkin içerik sinyali ({word})"
+                elif category == "adult":
+                    score, reason = 35, f"belirsiz yetişkin içerik sinyali ({word})"
                 else:
                     score, reason = _signal_score(matching_label, word)
                 scores[category] += score

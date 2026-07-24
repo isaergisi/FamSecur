@@ -64,8 +64,11 @@ class ClassifierTests(unittest.TestCase):
                 self.assertGreaterEqual(decision.score, 70)
 
     def test_ambiguous_numeric_fragment_is_not_blocked_alone(self):
-        decision = analyze_domain("product31.example", ALL_CATEGORIES, 70)
-        self.assertEqual(decision.action, "allow")
+        for domain in ("product31.example", "31.example", "sex.example", "teen.example"):
+            with self.subTest(domain=domain):
+                decision = analyze_domain(domain, ALL_CATEGORIES, 70)
+                self.assertEqual(decision.action, "allow")
+                self.assertEqual(decision.score, 35)
 
     def test_two_ambiguous_adult_signals_reach_threshold(self):
         decision = analyze_domain("teen-sex.example", ALL_CATEGORIES, 70)

@@ -1,5 +1,6 @@
 import unittest
 
+from adult_feed import _extract_domain
 from threat_feed import _hostname_from_address, matches_domain
 
 
@@ -14,3 +15,8 @@ class ThreatFeedTests(unittest.TestCase):
         domains = frozenset({"bad.example"})
         self.assertTrue(matches_domain("login.bad.example", domains))
         self.assertFalse(matches_domain("notbad.example", domains))
+
+    def test_hosts_and_domain_only_adult_feed_lines_are_normalized(self):
+        self.assertEqual(_extract_domain("0.0.0.0 adult-test.example # source"), "adult-test.example")
+        self.assertEqual(_extract_domain("adult-test.example"), "adult-test.example")
+        self.assertEqual(_extract_domain("127.0.0.1 localhost"), "")

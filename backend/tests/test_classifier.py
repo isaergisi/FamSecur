@@ -43,6 +43,18 @@ class ClassifierTests(unittest.TestCase):
         decision = analyze_domain("fake-bank.example", ["gambling"], 70)
         self.assertEqual(decision.action, "allow")
 
+    @patch("classifier.matches_adult_feed", return_value=True)
+    def test_curated_adult_feed_match_is_blocked(self, _matches_adult_feed):
+        decision = analyze_domain("adult-test.example", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertEqual(decision.category, "adult")
+        self.assertEqual(decision.score, 100)
+
+    @patch("classifier.matches_adult_feed", return_value=True)
+    def test_adult_feed_respects_disabled_category(self, _matches_adult_feed):
+        decision = analyze_domain("adult-test.example", ["gambling"], 70)
+        self.assertEqual(decision.action, "allow")
+
     def test_inactive_category_is_not_blocked(self):
         decision = analyze_domain("casino.example", ["adult"], 70)
         self.assertEqual(decision.action, "allow")

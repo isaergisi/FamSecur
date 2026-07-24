@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from storage import is_whitelisted, normalize_domain
+from adult_feed import matches_adult_feed
 from threat_feed import matches_usom_feed
 
 CATEGORY_LABELS = {
@@ -138,6 +139,15 @@ def analyze_domain(value: str, enabled_categories: list[str], threshold: int) ->
             CATEGORY_LABELS["gambling"],
             100,
             ["official gambling domain feed match"],
+        )
+    if "adult" in enabled_categories and matches_adult_feed(domain):
+        return Decision(
+            domain,
+            "block",
+            "adult",
+            CATEGORY_LABELS["adult"],
+            100,
+            ["curated adult domain feed match"],
         )
     for category in ("phishing", "malware"):
         if category in enabled_categories and matches_usom_feed(domain, category):

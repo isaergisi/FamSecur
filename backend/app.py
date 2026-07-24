@@ -15,6 +15,7 @@ from threading import Thread
 from urllib.parse import parse_qs, unquote, urlparse
 
 from classifier import CATEGORY_LABELS, analyze_domain
+from adult_feed import adult_feed_is_stale, refresh_adult_feed
 from config import load_config, update_policy, verify_token
 from storage import add_whitelist, event_stats, events, initialize, prune_events, remove_whitelist, whitelist
 from threat_feed import refresh_usom_feed, usom_feed_is_stale
@@ -38,6 +39,16 @@ def refresh_usom_in_background() -> None:
         )
     except (OSError, ValueError, TimeoutError):
         print("USOM threat feed could not be refreshed; the last local cache remains active.")
+
+
+def refresh_adult_feed_in_background() -> None:
+    if not adult_feed_is_stale():
+        return
+    try:
+        result = refresh_adult_feed()
+        print(f"Adult domain feed {result['status']} ({result['domains']} domains).")
+    except (OSError, ValueError, TimeoutError):
+        print("Adult domain feed could not be refreshed; the last local cache remains active.")
 
 
 def session_signature(timestamp: str) -> str:
@@ -218,6 +229,7 @@ def main() -> None:
     prune_events()
     load_config()
     Thread(target=refresh_usom_in_background, daemon=True).start()
+    Thread(target=refresh_adult_feed_in_background, daemon=True).start()
     host = os.environ.get("FAMSECUR_HOST", "127.0.0.1")
     port = int(os.environ.get("FAMSECUR_PORT", "8080"))
     block_host = os.environ.get("FAMSECUR_BLOCK_HOST", "0.0.0.0")

@@ -1,5 +1,16 @@
 # Degisiklik gunlugu
 
+## 2026-07-24 — Yetiskin icerik beslemesi
+
+- The Block List Project'in kategori bazli yetiskin icerik alan adi beslemesi eklendi.
+- Ilk dogrulanmis guncellemede 953.172 alan adi alindi.
+- HTTPS, HTTP onbellek dogrulayicilari, SHA-256 kaydi, alan adi dogrulamasi,
+  boyut sinirlari ve atomik guncelleme eklendi.
+- `adult` kategorisi etkinse tam alan adi ve alt alan adi eslesmeleri 100/100 riskle engellenir.
+- 23 otomatik test basariyla calisti.
+
+Teknik ayrintilar: [`docs/yetiskin-icerik-beslemesi.md`](docs/yetiskin-icerik-beslemesi.md)
+
 ## 2026-07-24 — Resmi tehdit istihbarati katmani
 
 FamSecur'un DNS karar motoru iki ayri, denetlenebilir veri kaynagiyla

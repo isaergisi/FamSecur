@@ -55,6 +55,9 @@ FamSecur artık iki ayrı resmî tehdit istihbaratı katmanı kullanır:
 Kaynaklar, eşleştirme kuralları, önbellek davranışı ve test sonuçları için
 [değişiklik günlüğüne](CHANGELOG.md) bakın.
 
+Yetişkin içerik korumasının kaynak, güncelleme, gizlilik ve doğrulama ayrıntıları
+için [yetişkin içerik beslemesi](docs/yetiskin-icerik-beslemesi.md) notuna bakın.
+
 ## Karar motoru: neden bu kurallar var?
 
 FamSecur, alan adı kararını açıklanabilir sinyallerle verir. Böylece ebeveyn

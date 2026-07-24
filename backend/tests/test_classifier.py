@@ -55,6 +55,23 @@ class ClassifierTests(unittest.TestCase):
         decision = analyze_domain("adult-test.example", ["gambling"], 70)
         self.assertEqual(decision.action, "allow")
 
+    def test_requested_turkish_adult_fragments_are_blocked(self):
+        for fragment in ("sikis", "sikmek", "7dk", "doeda", "badtv"):
+            with self.subTest(fragment=fragment):
+                decision = analyze_domain(f"{fragment}-portal.example", ALL_CATEGORIES, 70)
+                self.assertEqual(decision.action, "block")
+                self.assertEqual(decision.category, "adult")
+                self.assertGreaterEqual(decision.score, 70)
+
+    def test_ambiguous_numeric_fragment_is_not_blocked_alone(self):
+        decision = analyze_domain("product31.example", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "allow")
+
+    def test_two_ambiguous_adult_signals_reach_threshold(self):
+        decision = analyze_domain("teen-sex.example", ALL_CATEGORIES, 70)
+        self.assertEqual(decision.action, "block")
+        self.assertEqual(decision.category, "adult")
+
     def test_inactive_category_is_not_blocked(self):
         decision = analyze_domain("casino.example", ["adult"], 70)
         self.assertEqual(decision.action, "allow")

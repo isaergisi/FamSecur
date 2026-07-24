@@ -43,3 +43,18 @@ python scripts/update_adult_feed.py
 Bu koruma, DNS sorgusundaki alan adini gorur; HTTPS sayfa yolunu, sayfa
 icerigini, sohbetleri veya ekran bilgisini toplamaz. Google SafeSearch ayri
 bir arama sonucu koruma katmanidir; DNS alan adi beslemesinin yerine gecmez.
+
+## Yeni alan adlari icin sinyal katmani
+
+Beslemeye henuz girmemis yeni alan adlari icin iki seviyeli sinyal modeli
+kullanilir:
+
+- Yuksek guven: `porn`, `porno`, `xxx`, `seks`, `sikis`, `sikmek`, `blowjob`,
+  `sakso`, `milf`, `7dk`, `doeda`, `badtv` ve benzeri acik terimler tek basina
+  engel esigini asar.
+- Belirsiz: `sex`, `teen`, `31`, `arzu`, `webcam`, `escort`, `mature` gibi
+  parcalar tek basina engellenmez. Iki sinyal birlikteyse veya alan adi
+  dogrulanmis beslemedeyse engellenir.
+
+Bu ayrim, yeni alan adlarini yakalarken `31` iceren urun modelleri veya `sex`
+harflerini masum bir yer adinda tasiyan domainler icin gereksiz engeli azaltir.

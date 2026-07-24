@@ -7,7 +7,9 @@
 - HTTPS, HTTP onbellek dogrulayicilari, SHA-256 kaydi, alan adi dogrulamasi,
   boyut sinirlari ve atomik guncelleme eklendi.
 - `adult` kategorisi etkinse tam alan adi ve alt alan adi eslesmeleri 100/100 riskle engellenir.
-- 23 otomatik test basariyla calisti.
+- 26 otomatik test basariyla calisti.
+- `sikis`, `sikmek`, `7dk`, `doeda` ve `badtv` yüksek güvenli yetişkin içerik
+  sinyali olarak eklendi; belirsiz terimler için iki-sinyal kuralı korundu.
 
 Teknik ayrintilar: [`docs/yetiskin-icerik-beslemesi.md`](docs/yetiskin-icerik-beslemesi.md)
 

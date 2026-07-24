@@ -46,11 +46,29 @@ GAMBLING_SIGNALS = (
     "betano", "betfair", "betway", "betwinner",
 )
 
+# Tek başına güçlü yetişkin içerik göstergesi olan terimler ve özellikle talep
+# edilen yaygın Türkçe alan adı/marka parçaları doğrudan eşik üstüne çıkar.
+ADULT_HIGH_CONFIDENCE_SIGNALS = (
+    "porn", "porno", "xxx", "adult", "sexcam", "erotic", "erotik", "nude",
+    "naked", "hentai", "camgirl", "fetish", "bdsm", "nsfw", "gangbang",
+    "masturb", "orgasm", "hardcore", "striptease", "blowjob", "sakso",
+    "seks", "bosal", "azgin", "azmak", "milf", "sikis", "sikmek",
+    "7dk", "doeda", "badtv", "yetiskin", "cinsel",
+)
+
+# Bu parçalar masum adlarda da görülebilir. Tek başına 35 puan üretir; ikinci
+# bir yetişkin sinyaliyle birlikte engel eşiğine ulaşır veya doğrulanmış domain
+# beslemesindeki kayıt üzerinden 100 puan alır.
+ADULT_AMBIGUOUS_SIGNALS = (
+    "sex", "teen", "31", "arzu", "webcam", "escort", "mature", "swinger",
+)
+ADULT_SIGNALS = ADULT_HIGH_CONFIDENCE_SIGNALS + ADULT_AMBIGUOUS_SIGNALS
+
 # Açıklanabilir ilk katman: diğer kategorilerde yanlış pozitif riski daha
 # düşük puanlamayla denetlenir.
 SIGNALS: dict[str, tuple[str, ...]] = {
     "gambling": GAMBLING_SIGNALS,
-    "adult": ("porn", "porno", "xxx", "adult", "sexcam", "escort"),
+    "adult": ADULT_SIGNALS,
     "drugs": ("cocaine", "cannabis-shop", "weed-shop", "buy-mdma", "buy-lsd"),
     "phishing": ("verify-wallet", "wallet-verify", "account-verify", "login-secure", "gift-card"),
     "malware": ("crack-download", "keygen", "free-ransomware", "malware-download"),
@@ -172,6 +190,8 @@ def analyze_domain(value: str, enabled_categories: list[str], threshold: int) ->
                     # eşleşme doğrudan engel eşiğini aşar. Bu, "better" gibi
                     # yanlış pozitiflere de bilerek izin verir.
                     score, reason = 75, f"kumar anahtar kelimesi ({word})"
+                elif category == "adult" and word in ADULT_HIGH_CONFIDENCE_SIGNALS:
+                    score, reason = 75, f"yüksek güvenli yetişkin içerik sinyali ({word})"
                 else:
                     score, reason = _signal_score(matching_label, word)
                 scores[category] += score

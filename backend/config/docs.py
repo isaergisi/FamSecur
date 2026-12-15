@@ -10,10 +10,11 @@ Ayar istek anında okunur; böylece testlerde override_settings ile değiştiril
 """
 
 from functools import wraps
-from html import escape
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.http import Http404, HttpResponse, JsonResponse
+from django.utils.html import format_html
 from rest_framework.exceptions import AuthenticationFailed
 
 from accounts.authentication import VersionedJWTAuthentication
@@ -41,14 +42,17 @@ def _is_admin(user):
 def _forbidden(request, as_json):
     if as_json:
         return JsonResponse({"detail": FORBIDDEN_MESSAGE, "errors": {}}, status=403)
-    login_url = f"{ADMIN_LOGIN_URL}?next={escape(request.get_full_path())}"
-    # Gövdeye giren tek dış değer (istek yolu) escape() ile kaçırıldı; diğerleri sabit metin.
-    body = (
+    # "next" bir URL parametresi olduğu için URL kodlaması yapılır (& ve ? yolu bozmasın);
+    # HTML'e giren her değer format_html ile kaçırılır.
+    login_url = f"{ADMIN_LOGIN_URL}?{urlencode({'next': request.get_full_path()}, safe='/')}"
+    body = format_html(
         '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>FamSecur API belgesi</title></head>'
-        f"<body><p>{FORBIDDEN_MESSAGE} Yönetici hesabınızla "
-        f'<a href="{login_url}">yönetici girişi</a> yapıp sayfayı yeniden açın.</p></body></html>'  # nosemgrep: raw-html-format
+        '<body><p>{} Yönetici hesabınızla <a href="{}">yönetici girişi</a> yapıp sayfayı yeniden açın.</p>'
+        "</body></html>",
+        FORBIDDEN_MESSAGE,
+        login_url,
     )
-    return HttpResponse(body, status=403)  # nosemgrep: direct-use-of-httpresponse (body yukarıda kaçırıldı)
+    return HttpResponse(body, status=403)  # nosemgrep: direct-use-of-httpresponse (body format_html ile kuruldu)
 
 
 def api_docs_view(view, as_json=False):

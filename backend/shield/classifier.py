@@ -1,9 +1,8 @@
 """FamSecur açıklanabilir alan adı karar motoru.
 
-İlk deneme sürümünün deposundaki (isaergisi/famsecur-prototype) DNS karar
-motorunun web API'ye uyarlanmış sürümüdür. Her karar; kategori, 0-100 risk
-puanı ve okunabilir gerekçelerle birlikte döner. Böylece ebeveyn bir engelin nedenini görebilir ve
-yanlış kararları beyaz listeyle düzeltebilir.
+Her karar; kategori, 0-100 risk puanı ve okunabilir gerekçelerle birlikte döner.
+Böylece ebeveyn bir engelin nedenini görebilir ve yanlış kararları beyaz
+listeyle düzeltebilir.
 """
 
 from __future__ import annotations

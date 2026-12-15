@@ -10,9 +10,9 @@ React 19 + Vite + React Router).
 FamSecur, ev ağında DNS/router seviyesinde çalışan, gizlilik odaklı bir aile
 internet kalkanıdır. Kumar/bahis, yetişkin içerik, uyuşturucu, oltalama ve
 zararlı yazılım alan adlarını engeller; çocuğun mesajlarını, ekranını veya
-gezinme geçmişini toplamaz. Karar motoru ana proje deposundan
-([isaergisi/FamSecur](https://github.com/isaergisi/FamSecur)) bu API'ye
-uyarlanmıştır.
+gezinme geçmişini toplamaz. Karar motoru ilk deneme sürümünün deposundan
+([isaergisi/famsecur-prototype](https://github.com/isaergisi/famsecur-prototype))
+bu API'ye uyarlanmıştır.
 
 ## Çözülen problem
 
@@ -538,7 +538,7 @@ kendiliğinden okunmaz). `python manage.py test` bu değişkene ihtiyaç duymaz.
 ### Windows'ta adım adım
 
 Aşağıdaki komutlar PowerShell içindir (VS Code terminali de varsayılan olarak
-PowerShell'dir). Önce proje klasörüne girin, ör. `cd C:\Users\Ad\famsecur-website`.
+PowerShell'dir). Önce proje klasörüne girin, ör. `cd C:\Users\Ad\FamSecur`.
 
 **1. terminal: backend**
 

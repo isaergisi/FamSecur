@@ -20,14 +20,38 @@ permissions:
 
 jobs:
   backend-test:
-    name: backend-test (Python ${{ matrix.python-version }})
+    # İş adları ("backend-test (Python 3.11)" vb.) main'in kural setinde zorunlu kontrol olarak kayıtlıdır;
+    # PostgreSQL işlerinin adı bu yüzden değişmez, SQLite işinin adına ", sqlite" eklenir.
+    name: backend-test (Python ${{ matrix.python-version }}${{ matrix.database == 'sqlite' && ', sqlite' || '' }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
+        # postgresql: üretimdeki veritabanı, her Python sürümünde. sqlite: DATABASE_URL verilmeyen
+        # yerel/değerlendirici kurulumu, tek iş.
         python-version: ["3.11", "3.13"]
+        database: [postgresql]
+        include:
+          - python-version: "3.13"
+            database: sqlite
     services:
+      postgres:
+        # Etiket (18.7-alpine = bugünkü 18-alpine) ve çok mimarili imaj dizininin digest'i; compose.yaml ile aynı.
+        # Yeni sürümde digest'i "docker buildx imagetools inspect postgres:18-alpine" çıktısından güncelleyin.
+        # sqlite işinde de açılır ama kullanılmaz; check --deploy adımı onu adres olarak alır.
+        image: postgres:18.7-alpine@sha256:87009bc01b161292f16a51068cd9513d328976f61ce71975f9eb3ecb9b7961d4
+        env:
+          POSTGRES_USER: famsecur
+          POSTGRES_PASSWORD: famsecur
+          POSTGRES_DB: famsecur
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U famsecur -d famsecur"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
       redis:
         # Etiket (7.4.12-alpine = bugünkü 7-alpine) ve çok mimarili imaj dizininin digest'i: etiket sonradan başka
         # bir imaja taşınsa da aynı imaj çekilir. Dependabot servis imajlarını güncellemez; yeni sürümde digest'i
@@ -44,6 +68,10 @@ jobs:
       # Yalnızca bu işte: tests.test_cache'teki Redis entegrasyon testi çalışır (yoksa atlanır).
       # Diğer testler REDIS_URL verilse de bellek içi önbellek kullanır (config/settings.py).
       REDIS_URL: redis://localhost:6379/0
+      # postgresql işinde testler PostgreSQL'de koşar (test veritabanını Django kendisi açıp siler; eşzamanlı
+      # yenileme testi tests.test_denetim.ConcurrentRefreshTests yalnızca burada çalışır). sqlite işinde
+      # değişken boş kalır, ayarlar SQLite'a düşer. Şifre yalnızca bu geçici servis içindir.
+      DATABASE_URL: ${{ matrix.database == 'postgresql' && 'postgres://famsecur:famsecur@localhost:5432/famsecur' || '' }}
     defaults:
       run:
         working-directory: backend
@@ -68,6 +96,8 @@ jobs:
         env:
           DJANGO_DEBUG: "0"
           DJANGO_ALLOWED_HOSTS: famsecur.com
+          # Üretim PostgreSQL'le çalışır; SQLite'ta check --deploy famsecur.W001 uyarısı verir.
+          DATABASE_URL: postgres://famsecur:famsecur@localhost:5432/famsecur
         # Anahtarlar her çalışmada iş içinde üretilir; repoya ya da loglara yazılmaz.
         run: |
           DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"

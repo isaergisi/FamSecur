@@ -516,7 +516,9 @@ Dosyalar: `backend/ml/train_risk_model.py` (eğitim),
 
 ## Kurulum
 
-Gereksinimler: Python 3.11+, Node.js 20+.
+Gereksinimler: Python 3.11+, Node.js 20+. Veritabanı için kurulum gerekmez: `DATABASE_URL`
+verilmezse backend `backend/db.sqlite3` dosyasını (SQLite) kullanır. Üretimdeki gibi
+PostgreSQL ile çalışmak isterseniz bkz. [PostgreSQL](#postgresql).
 
 Proje iki ayrı parçadan oluşur ve **iki ayrı terminal** gerekir: biri backend
 (Python/Django), diğeri frontend (Node/React) için. `python` ve `pip`
@@ -635,15 +637,48 @@ Redis kurmanız gerekmez. Üretimdeki gibi Redis ile denemek isterseniz
 durumda gerçek Redis'e bağlanır, `REDIS_URL` yoksa atlanır. Log seviyesi
 `DJANGO_LOG_LEVEL` ile değişir (varsayılan `INFO`).
 
-Veritabanı varsayılan olarak `backend/db.sqlite3` dosyasıdır. PostgreSQL
-kullanmak için `DATABASE_URL` ortam değişkenini verin:
+### PostgreSQL
+
+Üretim veritabanı PostgreSQL'dir; CI testleri hem PostgreSQL 18 hem SQLite ile
+koşar. Seçim tek bir ortam değişkeniyle yapılır:
+
+| `DATABASE_URL` | Veritabanı |
+| --- | --- |
+| tanımsız ya da boş | SQLite, `backend/db.sqlite3` (yolu `DJANGO_DB_PATH` değiştirir). Yerel geliştirme ve değerlendirme için; kurulum gerekmez |
+| `postgres://kullanici:sifre@sunucu:5432/veritabani` | PostgreSQL (`postgresql://` de olur; TLS için sonuna `?sslmode=require`) |
+| başka bir şey (`mysql://`, `sqlite://` ...) | Sunucu `ImproperlyConfigured` hatasıyla açılmaz; yalnızca PostgreSQL desteklenir |
+
+Yerelde en kolay yol Docker'dır. Depo kökündeki [`compose.yaml`](compose.yaml)
+yalnızca `127.0.0.1`'de dinleyen bir PostgreSQL 18 ve Redis açar (şifreleri
+yalnızca geliştirme içindir):
 
 ```bash
-DATABASE_URL=postgres://famsecur:sifre@localhost:5432/famsecur python manage.py migrate
+docker compose up -d                       # depo kökünde
+cd backend
+export DATABASE_URL=postgres://famsecur:famsecur@127.0.0.1:5432/famsecur
+export REDIS_URL=redis://127.0.0.1:6379/0  # isteğe bağlı
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
 ```
 
-PowerShell'de: `$env:DATABASE_URL = "postgres://famsecur:sifre@localhost:5432/famsecur"`.
-Gerekli `psycopg` sürücüsü `requirements.txt` ile kurulur.
+PowerShell'de: `$env:DATABASE_URL = "postgres://famsecur:famsecur@127.0.0.1:5432/famsecur"`.
+Docker yoksa PostgreSQL'i doğrudan kurup bir kullanıcı ve veritabanı açın
+(`CREATE ROLE famsecur LOGIN PASSWORD '...'` ve `createdb --owner famsecur famsecur`,
+ayrıntılar [`deploy/postgresql.md`](deploy/postgresql.md)). Gerekli `psycopg`
+sürücüsü `requirements.txt` ile kurulur. Servisleri kapatmak için
+`docker compose down`; veriler `postgres-data` biriminde kalır, silmek için
+`docker compose down -v`.
+
+Testleri PostgreSQL'de çalıştırmak için aynı `DATABASE_URL` yeterlidir
+(`python manage.py test tests`); Django ayrı bir `test_famsecur` veritabanı açıp
+sonunda siler, bu yüzden kullanıcının veritabanı oluşturma yetkisi olmalıdır
+(`compose.yaml`'daki kullanıcıda vardır; elle kurulumda `ALTER ROLE famsecur CREATEDB`).
+Eşzamanlı yenileme testi (`tests.test_denetim.ConcurrentRefreshTests`) yalnızca
+PostgreSQL'de koşar, SQLite'ta atlanır.
+
+SQLite'la çalışan bir kurulumun verisini PostgreSQL'e taşımak
+(`dumpdata` / `loaddata`) ve yedekleme için: [`deploy/postgresql.md`](deploy/postgresql.md).
 
 ### Bağımlılık kilidi
 
@@ -789,7 +824,7 @@ komut uyarı yazar.
 ### Üretim notları
 
 `DJANGO_SECRET_KEY`, `DJANGO_JWT_SIGNING_KEY`, `DJANGO_ALLOWED_HOSTS`,
-`REDIS_URL` ve (arayüz API'den farklı bir adresteyse) `CORS_ALLOWED_ORIGINS` ortam değişkenlerini ayarlayın; `DJANGO_DEBUG`'ı
+`DATABASE_URL`, `REDIS_URL` ve (arayüz API'den farklı bir adresteyse) `CORS_ALLOWED_ORIGINS` ortam değişkenlerini ayarlayın; `DJANGO_DEBUG`'ı
 tanımsız bırakın ya da `0` yapın. `DEBUG` kapalıyken iki gizli anahtardan
 biri eksikse, depodaki geliştirme anahtarlarından birine eşitse, 50
 karakterden kısaysa ya da iki anahtar birbirine eşitse sunucu
@@ -806,6 +841,13 @@ kullanmayın: `seed_demo` ve `seed_families` üretimde `--force` olmadan
 varsayılan olarak kapalıdır; yalnızca yöneticilere açmak için
 `FAMSECUR_API_DOCS=admin` verin. Bu modda belgeyi tarayıcıda açacak yönetici
 hesabının `is_staff=True` olması gerekir (bkz. [API uç noktaları](#api-uç-noktaları)).
+
+Üretimde veritabanı PostgreSQL olmalıdır: `DATABASE_URL` verilmezse sunucu
+SQLite ile açılır ve `check --deploy` `famsecur.W001` uyarısı verir (SQLite aynı
+anda tek yazmaya izin verir; birden fazla gunicorn worker'ı yoğun anda yazınca
+istekler "database is locked" hatasıyla düşer). PostgreSQL'i yalnızca yerelde
+dinleyecek biçimde kurmak, kullanıcı ve veritabanı açmak, SQLite'tan veri
+taşımak ve yedeklemek: [`deploy/postgresql.md`](deploy/postgresql.md).
 
 `DEBUG` kapalıyken `REDIS_URL` de zorunludur; yoksa sunucu açılmaz (bkz.
 [Hız sınırları](#hız-sınırları)). Redis'i yalnızca `127.0.0.1`'de dinleyecek ve
@@ -835,7 +877,7 @@ kurulur.
 | `DJANGO_SECRET_KEY` | (yok; `DEBUG` kapalıyken zorunlu) | Django'nun oturum, CSRF ve parola sıfırlama imzaları. En az 50 karakter, geliştirme anahtarına eşit olamaz |
 | `DJANGO_JWT_SIGNING_KEY` | (yok; `DEBUG` kapalıyken zorunlu) | Erişim ve yenileme anahtarlarının (JWT) imza anahtarı. Aynı kurallar; ayrıca `DJANGO_SECRET_KEY`'e eşit olamaz. Değiştirilirse bütün oturumlar kapanır, herkes yeniden giriş yapar |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Virgülle ayrılmış, sitenin yanıt vereceği alan adları, ör. `famsecur.com,www.famsecur.com` |
-| `DATABASE_URL` | (yok, SQLite) | PostgreSQL bağlantısı, ör. `postgres://kullanici:sifre@sunucu:5432/famsecur` |
+| `DATABASE_URL` | (yok, SQLite) | PostgreSQL bağlantısı, ör. `postgres://famsecur:sifre@127.0.0.1:5432/famsecur` (TLS: `?sslmode=require`). Yalnızca `postgres://` ve `postgresql://` kabul edilir. Üretimde verin; yoksa `check --deploy` `famsecur.W001` uyarısı verir. Şifre içerdiği için env dosyasının izni `600` olmalı (bkz. [`deploy/postgresql.md`](deploy/postgresql.md)) |
 | `CORS_ALLOWED_ORIGINS` | `DEBUG` açıkken `http://localhost:5173,http://127.0.0.1:5173`, kapalıyken boş | Virgülle ayrılmış, API'ye çerezle (credentials) istek atabilecek arayüz adresleri. Arayüz ile API aynı adresteyse üretimde boş kalabilir |
 | `CSRF_TRUSTED_ORIGINS` | (boş) | Virgülle ayrılmış güvenilir kaynaklar, ör. `https://famsecur.com`. `CORS_ALLOWED_ORIGINS` ile birlikte giriş/kayıt/yenileme/çıkış uçlarının kabul ettiği `Origin` değerlerini de belirler (sitenin kendi adresi her zaman kabul edilir) |
 | `DJANGO_SECURE_SSL_REDIRECT` | `1` | HTTP isteklerini HTTPS'e yönlendirir |
@@ -872,6 +914,7 @@ DJANGO_DEBUG=0 \
 DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" \
 DJANGO_JWT_SIGNING_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')" \
 DJANGO_ALLOWED_HOSTS=famsecur.com \
+DATABASE_URL=postgres://famsecur:sifre@127.0.0.1:5432/famsecur \
 REDIS_URL=redis://127.0.0.1:6379/0 \
 python manage.py check --deploy
 ```
@@ -1021,13 +1064,15 @@ Her `main` push'unda, her pull request'te ve elle (**Actions → CI → Run work
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) çalışır. Aynı dalda yeni bir
 commit gelince eski çalışma iptal edilir. İş akışının belirteci yalnızca okuma
 yetkisiyle çalışır; SARIF yükleyen iki iş ayrıca `security-events: write` alır.
-Üçüncü taraf action'lar tam commit SHA'sına, testlerdeki Redis servis imajı
-digest'ine sabitlenmiştir (`redis:7.4.12-alpine@sha256:...`; Dependabot servis
-imajlarını güncellemediği için yeni sürümde elle güncellenir).
+Üçüncü taraf action'lar tam commit SHA'sına, testlerdeki PostgreSQL ve Redis
+servis imajları digest'ine sabitlenmiştir (`postgres:18.7-alpine@sha256:...`,
+`redis:7.4.12-alpine@sha256:...`; [`compose.yaml`](compose.yaml) aynı imajları
+kullanır. Dependabot servis imajlarını güncellemediği için yeni sürümde elle
+güncellenir).
 
 | İş | Ne denetler | Ne zaman kırmızı olur |
 | --- | --- | --- |
-| `backend-test` (Python 3.11, 3.13) | `python manage.py test tests` (Redis servisiyle; Redis entegrasyon testi burada koşar), eksik migration (`makemigrations --check --dry-run`), üretim ayarları (`check --deploy --fail-level WARNING`, anahtarlar iş içinde rastgele üretilir) | Test hatası, eksik migration ya da herhangi bir deploy uyarısı |
+| `backend-test` (Python 3.11, 3.13; PostgreSQL) ve `backend-test (Python 3.13, sqlite)` | `python manage.py test tests`: ilk ikisi PostgreSQL 18 servisinde (eşzamanlı yenileme testi dâhil), üçüncüsü `DATABASE_URL`'siz SQLite'ta; hepsi Redis servisiyle (Redis entegrasyon testi burada koşar), eksik migration (`makemigrations --check --dry-run`), üretim ayarları (`check --deploy --fail-level WARNING`, anahtarlar iş içinde rastgele üretilir) | Test hatası, eksik migration ya da herhangi bir deploy uyarısı |
 | `backend-audit` | `pip-audit --require-hashes --disable-pip -r backend/requirements.txt`: kilit dosyasındaki sabit sürümlerde bilinen açıklar | Herhangi bir bulgu |
 | `frontend` (Node 20, 22) | `npm ci`, `npm run build` (prerender dâhil), CSP hash kontrolü, `npm audit --audit-level=high` | Build/CSP hatası ya da high/critical açık |
 | `secrets` | gitleaks 8.30.1 ile **tüm git geçmişinde** gizli bilgi (ikili dosya checksum'la doğrulanır) | Allowlist dışında bir bulgu |
@@ -1092,6 +1137,8 @@ frontend/
 deploy/
   nginx.conf.example    HTTPS, ters vekil başlıkları, güvenlik başlıkları ve CSP içeren nginx örneği
   redis.md              hız sınırı için Redis kurulumu: yalnızca 127.0.0.1, şifre/ACL, env dosyası izinleri
+  postgresql.md         üretim veritabanı: kurulum, DATABASE_URL, SQLite'tan veri taşıma, yedekleme
+compose.yaml            yerel geliştirme için PostgreSQL ve Redis (docker compose up -d)
 .github/CODEOWNERS      backend/ml/model/ (yapay zekâ modeli ve özeti) değişiklikleri için depo sahibinin onayı
 .github/workflows/ci.yml  testler, build ve güvenlik taramaları (bkz. CI ve güvenlik taramaları)
 .github/dependabot.yml  haftalık bağımlılık güncellemeleri

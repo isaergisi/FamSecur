@@ -21,7 +21,8 @@ Type=simple
 User=famsecur
 Group=famsecur
 WorkingDirectory=/srv/famsecur/backend
-# DJANGO_SECRET_KEY, DJANGO_JWT_SIGNING_KEY, REDIS_URL ... (izin 600, sahibi root; README, "Üretim notları")
+# DJANGO_SECRET_KEY, DJANGO_JWT_SIGNING_KEY, DATABASE_URL, REDIS_URL ... (izin 600, sahibi root;
+# README, "Üretim notları"; PostgreSQL kurulumu: deploy/postgresql.md)
 EnvironmentFile=/srv/famsecur/.env
 # Tehdit listesi güncellemesi worker'larda değil, famsecur-refresh.timer ile (README, "Zamanlanmış görevler").
 Environment=FAMSECUR_AUTO_UPDATE=0
@@ -42,7 +43,8 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-# SQLite kullanılıyorsa veritabanı dosyasının dizini ve backend/var yazılabilir olmalı.
+# backend/var: zamanlayıcı kilidi. Veritabanı PostgreSQL'de olduğu için başka yazılabilir dizin gerekmez
+# (SQLite'la çalıştırılacaksa veritabanı dosyasının dizini de buraya eklenmeli).
 ReadWritePaths=/srv/famsecur/backend/var
 ProtectKernelTunables=true
 ProtectKernelModules=true

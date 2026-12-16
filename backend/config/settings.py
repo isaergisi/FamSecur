@@ -135,15 +135,30 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# DATABASE_URL verilirse (ör. postgres://kullanici:sifre@sunucu:5432/famsecur) o veritabanı,
-# verilmezse geliştirme için SQLite kullanılır.
-if os.environ.get("DATABASE_URL"):
+# Veritabanı: üretimde PostgreSQL, yerel geliştirme ve değerlendirme için kurulum gerektirmeyen SQLite.
+#   DATABASE_URL verilmişse → PostgreSQL, ör. postgres://kullanici:sifre@127.0.0.1:5432/famsecur
+#                             (TLS için sonuna ?sslmode=require; Unix soketi için host yerine URL kodlu
+#                             dizin: postgres://famsecur:sifre@%2Fvar%2Frun%2Fpostgresql/famsecur)
+#   verilmemişse ya da boşsa → SQLite (backend/db.sqlite3; yolu DJANGO_DB_PATH değiştirir)
+# Yalnızca PostgreSQL desteklenir ve CI'da testlerden geçer; başka bir şema (mysql://, sqlite:// ...)
+# sunucuyu açmaz. DATABASE_URL unutulup üretim SQLite'la açılırsa "check --deploy" famsecur.W001 uyarısı
+# verir (config/checks.py). Ayarlar yüklenirken veritabanına bağlanılmaz.
+# Küçük harfli ad bilerek: büyük harfli olsaydı django.conf.settings'e girer ve DEBUG açıkken hata sayfasında
+# şifresiyle görünürdü (DATABASES içindeki PASSWORD orada gizlenir).
+database_url = os.environ.get("DATABASE_URL", "").strip()
+if database_url:
+    if not database_url.startswith(("postgres://", "postgresql://")):
+        # Adres şifre içerebileceği için hata mesajına yazılmaz.
+        raise ImproperlyConfigured(
+            "DATABASE_URL ortam değişkeni postgres:// veya postgresql:// ile başlamalıdır, "
+            "ör. postgres://famsecur:sifre@127.0.0.1:5432/famsecur. SQLite için değişkeni boş bırakın."
+        )
     import dj_database_url
 
     DATABASES = {
-        "default": dj_database_url.parse(
-            os.environ["DATABASE_URL"], conn_max_age=600, conn_health_checks=True
-        )
+        # conn_max_age: bağlantı her istekte yeniden açılmaz; conn_health_checks: kopmuş bağlantı
+        # (ör. PostgreSQL yeniden başlatıldıysa) kullanılmadan önce fark edilip yenilenir.
+        "default": dj_database_url.parse(database_url, conn_max_age=600, conn_health_checks=True)
     }
 else:
     DATABASES = {

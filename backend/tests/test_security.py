@@ -249,20 +249,66 @@ class DatabaseSettingsTests(BaseAPITest):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(result.stdout.splitlines()[-1].startswith("django.db.backends.sqlite3 "))
 
+    def test_postgresql_scheme_is_accepted(self):
+        result = run_manage("shell", "-c", PRINT_DB, DATABASE_URL="postgresql://famsecur:gizli@db.example/famsecur")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines()[-1].split()[0], "django.db.backends.postgresql")
+
+    def test_blank_database_url_falls_back_to_sqlite(self):
+        # .env dosyasında "DATABASE_URL=" ya da boşluk bırakılması hata değil, SQLite demektir.
+        result = run_manage("shell", "-c", PRINT_DB, DATABASE_URL="  ")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.splitlines()[-1].startswith("django.db.backends.sqlite3 "))
+
+    def test_database_url_with_password_is_not_a_django_setting(self):
+        # DEBUG açıkken hata sayfası ayarları listeler; DATABASES'teki PASSWORD gizlenir ama ham URL gizlenmezdi.
+        code = "from django.conf import settings; print(hasattr(settings, 'DATABASE_URL'))"
+        result = run_manage("shell", "-c", code, DATABASE_URL="postgres://famsecur:gizli@db.example/famsecur")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines()[-1], "False")
+
+    def test_non_postgresql_database_url_is_refused(self):
+        # Yalnızca PostgreSQL desteklenir ve testlerden geçer; MySQL vb. açık bir hatayla reddedilir.
+        for url in ("mysql://famsecur:gizli@db.example/famsecur", "sqlite:///tmp/famsecur.db", "db.example:5432"):
+            with self.subTest(url=url):
+                result = run_manage("shell", "-c", PRINT_DB, DATABASE_URL=url)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("ImproperlyConfigured", result.stderr)
+                self.assertIn("DATABASE_URL ortam değişkeni postgres://", result.stderr)
+                self.assertNotIn("gizli", result.stderr)  # şifre hata mesajına yazılmaz
+
+
+# Yalnızca ayar testleri için: ayarlar yüklenirken veritabanına bağlanılmaz, çalışan PostgreSQL gerekmez.
+TEST_DATABASE_URL = "postgres://famsecur:sahte@127.0.0.1:5432/famsecur"
+DEPLOY_ENV = {
+    "DJANGO_DEBUG": "0",
+    "DJANGO_SECRET_KEY": "sahte-ama-uzun-ve-rastgele-gorunen-anahtar-Qx7!pL2#vN9$kR4^mW8&zT1",
+    "DJANGO_JWT_SIGNING_KEY": "baska-bir-sahte-ama-uzun-jwt-imza-anahtari-Hd3!sK8#wB5$yN2^cF6&",
+    "DJANGO_ALLOWED_HOSTS": "famsecur.example",
+    "CSRF_TRUSTED_ORIGINS": "https://famsecur.example,https://www.famsecur.example",
+    "REDIS_URL": TEST_REDIS_URL,
+}
+
 
 class DeploySettingsTests(BaseAPITest):
     def test_check_deploy_has_no_warnings(self):
-        result = run_manage(
-            "check", "--deploy", "--fail-level", "WARNING",
-            DJANGO_DEBUG="0",
-            DJANGO_SECRET_KEY="sahte-ama-uzun-ve-rastgele-gorunen-anahtar-Qx7!pL2#vN9$kR4^mW8&zT1",
-            DJANGO_JWT_SIGNING_KEY="baska-bir-sahte-ama-uzun-jwt-imza-anahtari-Hd3!sK8#wB5$yN2^cF6&",
-            DJANGO_ALLOWED_HOSTS="famsecur.example",
-            CSRF_TRUSTED_ORIGINS="https://famsecur.example,https://www.famsecur.example",
-            REDIS_URL=TEST_REDIS_URL,
-        )
+        result = run_manage("check", "--deploy", "--fail-level", "WARNING", **DEPLOY_ENV, DATABASE_URL=TEST_DATABASE_URL)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("no issues", result.stdout)
+
+    def test_check_deploy_warns_about_sqlite(self):
+        # DATABASE_URL unutulursa üretim sessizce SQLite'la açılmasın: check --deploy uyarır.
+        result = run_manage("check", "--deploy", **DEPLOY_ENV)
+        self.assertIn("famsecur.W001", result.stdout + result.stderr)
+        self.assertIn("DATABASE_URL", result.stdout + result.stderr)
+        strict = run_manage("check", "--deploy", "--fail-level", "WARNING", **DEPLOY_ENV)
+        self.assertNotEqual(strict.returncode, 0)
+
+    def test_sqlite_warning_is_only_for_deploy_checks(self):
+        # Geliştirmede ve "check" (deploy'suz) çalıştırmada SQLite uyarısı çıkmaz.
+        result = run_manage("check", "--fail-level", "WARNING", **DEPLOY_ENV)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("famsecur.W001", result.stdout + result.stderr)
 
     def test_production_values(self):
         code = (

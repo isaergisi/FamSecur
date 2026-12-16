@@ -1,0 +1,48 @@
+# Yerel geliştirme için PostgreSQL ve Redis (README, "PostgreSQL"). Django ve Vite yine kendi terminallerinde
+# çalışır; bu dosya yalnızca iki servisi açar:
+#   docker compose up -d
+#   export DATABASE_URL=postgres://famsecur:famsecur@127.0.0.1:5432/famsecur
+#   export REDIS_URL=redis://127.0.0.1:6379/0      # isteğe bağlı; geliştirmede Redis gerekmez
+# Kapatmak: docker compose down (veriler "postgres-data" biriminde kalır; silmek için: down -v).
+#
+# Şifreler yalnızca bu makinedeki geliştirme içindir ve bağlantı noktaları yalnızca 127.0.0.1'de açılır.
+# ÜRETİMDE KULLANMAYIN: üretim kurulumu için deploy/postgresql.md ve deploy/redis.md.
+#
+# İmajlar etiket + çok mimarili imaj dizininin digest'iyle sabitlenmiştir (CI ile aynı); yeni sürümde digest'i
+# "docker buildx imagetools inspect postgres:18-alpine" çıktısından güncelleyin.
+name: famsecur
+
+services:
+  postgres:
+    image: postgres:18.7-alpine@sha256:87009bc01b161292f16a51068cd9513d328976f61ce71975f9eb3ecb9b7961d4
+    environment:
+      POSTGRES_USER: famsecur
+      POSTGRES_PASSWORD: famsecur
+      POSTGRES_DB: famsecur
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # PostgreSQL 18 imajında veri /var/lib/postgresql/18/docker altındadır; birim üst dizine bağlanır.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U famsecur -d famsecur"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    # Sayaçlar kalıcı değildir; diske yazılmaz.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

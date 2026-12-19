@@ -20,4 +20,4 @@ tldextract>=5.1
 certifi>=2024.2
 dj-database-url>=2.2
 psycopg[binary]>=3.3.10
-redis>=5,<9
+redis>=8.2.1,<9
